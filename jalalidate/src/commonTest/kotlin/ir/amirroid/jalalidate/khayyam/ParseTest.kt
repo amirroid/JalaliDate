@@ -4,6 +4,7 @@ import ir.amirroid.jalalidate.algorithm.defaults.KhayyamAlgorithm
 import ir.amirroid.jalalidate.date.JalaliDateTime
 import ir.amirroid.jalalidate.format
 import ir.amirroid.jalalidate.formatter.JalaliDateTimeFormatter
+import ir.amirroid.jalalidate.formatter.Padding
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -45,6 +46,19 @@ class ParseTest {
         assertEquals(1322, date.jalaliYear)
         assertEquals(1, date.jalaliMonth)
         assertEquals(1, date.jalaliDay)
+    }
+
+    @Test
+    fun unpaddedFieldsAcceptTwoDigits() {
+        val formatter = JalaliDateTimeFormatter().byUnicodePattern("yyyy-M-d H:m:s")
+        for (input in listOf("1402-12-29 14:35:47", "1402-5-9 4:3:7")) {
+            assertEquals(input, formatter.format(formatter.parse(input, algorithm)))
+        }
+        val manual = JalaliDateTimeFormatter().monthOneDigit().chars("/").dayOneDigit()
+        assertEquals("12/29", manual.format(manual.parse("12/29", algorithm)))
+        val compact = JalaliDateTimeFormatter().byUnicodePattern("Mdd")
+        assertEquals(5, compact.parse("509", algorithm).jalaliMonth)
+        assertEquals(12, compact.parse("1229", algorithm).jalaliMonth)
     }
 
     @Test
@@ -100,6 +114,15 @@ class ParseTest {
         assertEquals(14, date.hour)
         assertEquals(3, date.minute)
         assertEquals(0, date.second)
+    }
+
+    @Test
+    fun spacePaddedFieldsConsumeTheirPadding() {
+        val formatter = JalaliDateTimeFormatter()
+            .monthTwoDigit(Padding.SPACE).chars("/").dayTwoDigit(Padding.SPACE)
+        val date = formatter.parse(" 5/ 9", algorithm)
+        assertEquals(" 5/ 9", formatter.format(date))
+        assertFailsWith<IllegalArgumentException> { formatter.parse("  / 9", algorithm) }
     }
 
     @Test
@@ -250,6 +273,14 @@ class ParseTest {
         assertEquals(21, date.hour)
         assertEquals(30, date.minute)
         assertEquals(0, date.second)
+    }
+
+    @Test
+    fun amPmMustMatchAtTheCurrentPosition() {
+        val formatter = JalaliDateTimeFormatter().byUnicodePattern("h a")
+        assertEquals(21, formatter.parse("9 pm", algorithm).hour)
+        assertFailsWith<IllegalArgumentException> { formatter.parse("9 xyzPM", algorithm) }
+        assertFailsWith<IllegalArgumentException> { formatter.parse("9 PMxyz", algorithm) }
     }
 
     @Test
