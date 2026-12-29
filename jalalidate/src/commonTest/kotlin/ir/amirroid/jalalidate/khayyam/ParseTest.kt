@@ -4,6 +4,7 @@ import ir.amirroid.jalalidate.algorithm.defaults.KhayyamAlgorithm
 import ir.amirroid.jalalidate.date.JalaliDateTime
 import ir.amirroid.jalalidate.format
 import ir.amirroid.jalalidate.formatter.JalaliDateTimeFormatter
+import ir.amirroid.jalalidate.formatter.Padding
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -113,6 +114,15 @@ class ParseTest {
         assertEquals(14, date.hour)
         assertEquals(3, date.minute)
         assertEquals(0, date.second)
+    }
+
+    @Test
+    fun spacePaddedFieldsConsumeTheirPadding() {
+        val formatter = JalaliDateTimeFormatter()
+            .monthTwoDigit(Padding.SPACE).chars("/").dayTwoDigit(Padding.SPACE)
+        val date = formatter.parse(" 5/ 9", algorithm)
+        assertEquals(" 5/ 9", formatter.format(date))
+        assertFailsWith<IllegalArgumentException> { formatter.parse("  / 9", algorithm) }
     }
 
     @Test

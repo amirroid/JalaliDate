@@ -49,12 +49,16 @@ internal class NumericPart(
 
     override fun parse(input: String, pos: Int): ParseResult {
         val endPos = (pos + maxLength).coerceAtMost(input.length)
-        val substring = input.substring(pos, endPos)
+        var start = pos
+        if (padding == Padding.SPACE) {
+            while (start < endPos && input[start] == ' ') start++
+        }
+        val substring = input.substring(start, endPos)
 
         val numberStr = substring.takeWhile { it.isDigit() }
         if (numberStr.isEmpty()) throw IllegalArgumentException("Invalid number at $pos")
         val number = numberStr.toInt()
-        return ParseResult(number, pos + numberStr.length)
+        return ParseResult(number, start + numberStr.length)
     }
 }
 
