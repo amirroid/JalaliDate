@@ -48,6 +48,19 @@ class ParseTest {
     }
 
     @Test
+    fun unpaddedFieldsAcceptTwoDigits() {
+        val formatter = JalaliDateTimeFormatter().byUnicodePattern("yyyy-M-d H:m:s")
+        for (input in listOf("1402-12-29 14:35:47", "1402-5-9 4:3:7")) {
+            assertEquals(input, formatter.format(formatter.parse(input, algorithm)))
+        }
+        val manual = JalaliDateTimeFormatter().monthOneDigit().chars("/").dayOneDigit()
+        assertEquals("12/29", manual.format(manual.parse("12/29", algorithm)))
+        val compact = JalaliDateTimeFormatter().byUnicodePattern("Mdd")
+        assertEquals(5, compact.parse("509", algorithm).jalaliMonth)
+        assertEquals(12, compact.parse("1229", algorithm).jalaliMonth)
+    }
+
+    @Test
     fun testParseWithSingleDigitTime() {
         val input = "1402-05-09 4:3:7"
         val formatter = JalaliDateTimeFormatter().byUnicodePattern("yyyy-MM-dd H:m:s")

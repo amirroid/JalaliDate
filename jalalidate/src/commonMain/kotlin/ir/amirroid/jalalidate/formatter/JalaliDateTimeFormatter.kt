@@ -43,7 +43,7 @@ public class JalaliDateTimeFormatter {
         addNumericPart("month", { it.jalaliMonth }, 2, padding)
 
     public fun monthOneDigit(): JalaliDateTimeFormatter =
-        addNumericPart("month", { it.jalaliMonth }, 1, Padding.ZERO)
+        addNumericPart("month", { it.jalaliMonth }, 2, Padding.NONE)
 
     public fun amPm(): JalaliDateTimeFormatter = addAmPm()
 
@@ -75,7 +75,7 @@ public class JalaliDateTimeFormatter {
         addNumericPart("day", { it.jalaliDay }, 2, padding)
 
     public fun dayOneDigit(): JalaliDateTimeFormatter =
-        addNumericPart("day", { it.jalaliDay }, 1, Padding.ZERO)
+        addNumericPart("day", { it.jalaliDay }, 2, Padding.NONE)
 
     public fun hour(padding: Padding = Padding.ZERO): JalaliDateTimeFormatter =
         addNumericPart("hour", { it.hour }, 2, padding)
@@ -114,7 +114,7 @@ public class JalaliDateTimeFormatter {
         "MMM" -> MonthNamePart(full = false, locale = locale)
 
         "MM" -> NumericPart("month", { it.jalaliMonth }, 2, Padding.ZERO)
-        "M" -> NumericPart("month", { it.jalaliMonth }, 1, Padding.ZERO)
+        "M" -> NumericPart("month", { it.jalaliMonth }, 2, Padding.NONE)
 
 
         "EEEE" -> WeekDayNamePart(full = true, locale = locale)
@@ -122,7 +122,7 @@ public class JalaliDateTimeFormatter {
         "E" -> NumericPart("weekday", { it.dayOfWeekNumber() }, 1, Padding.ZERO)
 
         "dd" -> NumericPart("day", { it.jalaliDay }, 2, Padding.ZERO)
-        "d" -> NumericPart("day", { it.jalaliDay }, 1, Padding.ZERO)
+        "d" -> NumericPart("day", { it.jalaliDay }, 2, Padding.NONE)
 
         "HH" -> NumericPart("hour", { it.hour }, 2, Padding.ZERO)
         "H" -> NumericPart("hour", { it.hour }, 2, Padding.NONE)
@@ -131,10 +131,10 @@ public class JalaliDateTimeFormatter {
         "h" -> NumericPart("hour", { it.hourIn12 }, 2, Padding.NONE)
 
         "mm" -> NumericPart("minute", { it.minute }, 2, Padding.ZERO)
-        "m" -> NumericPart("minute", { it.minute }, 1, Padding.ZERO)
+        "m" -> NumericPart("minute", { it.minute }, 2, Padding.NONE)
 
         "ss" -> NumericPart("second", { it.second }, 2, Padding.ZERO)
-        "s" -> NumericPart("second", { it.second }, 1, Padding.ZERO)
+        "s" -> NumericPart("second", { it.second }, 2, Padding.NONE)
 
         "a" -> AmPmPart()
 
@@ -151,8 +151,17 @@ public class JalaliDateTimeFormatter {
         var pos = 0
         val values = mutableMapOf<String, Int>()
 
-        for (part in parts) {
-            val result = part.parse(input, pos)
+        for ((index, part) in parts.withIndex()) {
+            val result = if (part is NumericPart && part.padding == Padding.NONE && parts.getOrNull(index + 1) is NumericPart) {
+                // Leave room for adjacent fields in compact patterns such as Mdd.
+                var end = pos
+                while (end < input.length && input[end].isDigit()) end++
+                for (i in index + 1 until parts.size) {
+                    val next = parts[i] as? NumericPart ?: break
+                    end -= if (next.padding == Padding.NONE) 1 else next.maxLength
+                }
+                part.parse(input.take(end.coerceAtLeast(pos)), pos)
+            } else part.parse(input, pos)
             pos = result.nextPos
             result.value?.let { value ->
                 part.name?.let { name ->
