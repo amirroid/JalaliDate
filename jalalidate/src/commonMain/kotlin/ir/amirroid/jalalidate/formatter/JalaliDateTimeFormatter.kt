@@ -170,6 +170,7 @@ public class JalaliDateTimeFormatter {
             }
         }
 
+        require(pos == input.length) { "Unexpected input at position $pos" }
         val year = values["year"] ?: 1300
         val month = values["month"] ?: 1
         val day = values["day"] ?: 1

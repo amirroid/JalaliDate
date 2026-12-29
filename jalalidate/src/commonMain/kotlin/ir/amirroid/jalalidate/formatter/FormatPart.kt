@@ -81,7 +81,7 @@ internal class AmPmPart : FormatPart {
 
     override fun parse(input: String, pos: Int): ParseResult {
         val match = Regex("(AM|PM)", RegexOption.IGNORE_CASE)
-            .find(input, pos)
+            .matchAt(input, pos)
             ?: throw IllegalArgumentException("Expected AM/PM at position $pos")
 
         val value = parser(match.value)

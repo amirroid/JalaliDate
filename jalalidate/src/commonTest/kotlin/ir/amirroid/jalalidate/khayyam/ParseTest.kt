@@ -276,6 +276,14 @@ class ParseTest {
     }
 
     @Test
+    fun amPmMustMatchAtTheCurrentPosition() {
+        val formatter = JalaliDateTimeFormatter().byUnicodePattern("h a")
+        assertEquals(21, formatter.parse("9 pm", algorithm).hour)
+        assertFailsWith<IllegalArgumentException> { formatter.parse("9 xyzPM", algorithm) }
+        assertFailsWith<IllegalArgumentException> { formatter.parse("9 PMxyz", algorithm) }
+    }
+
+    @Test
     fun testParseNoonBoundary() {
         val input = "1402/07/15 12:00:00 PM"
         val formatter = JalaliDateTimeFormatter()
